@@ -57,7 +57,8 @@ consciousness-auto-rotation-artificial-neural-bypass/
 ├── [Layer 1: 2D Grid Core & TRAT Scheduler]
 │   ├── fluxmesh_hybrid_test_core.h               # 32-bit cell filter & 64-bit 2D grid curl router
 │   ├── fluxmesh_constant_slot_test.h             # 20-byte ROM wave profiles (Delta/Theta/Alpha/Beta)
-│   └── fluxmesh_trat_8x4_bench.c                 # 32-channel (8x4) grid + TRAT revalidation benchmark
+│   ├── fluxmesh_trat_8x4_bench.c                 # 32-channel (8x4) grid + TRAT revalidation benchmark
+│   └── fluxmesh_burst_noise_bench.c              # 10-50 tick high-intensity burst noise SNR benchmark
 │
 ├── [Bridge: Spino-Cortical Direct Interface]
 │   ├── fluxmesh_spinal_direct_bridge.h           # Ping-pong double buffer & O(1) CRC8 serializer
@@ -116,6 +117,15 @@ gcc -O3 -Wall fluxmesh_e2e_wcet_bench.c -lm -o fluxmesh_e2e_wcet_bench && ./flux
   * `Avg Tick Latency: 632.49 ns / tick` (`Min: 517 ns / tick`, ~19.7 ns per node)
   * `1 kHz Real-Time Budget Usage: 0.0632 %` (1,000,000 ticks executed in `660.789 ms`)
 
+### F. High-Intensity Burst Noise Immunity Benchmark (10,000 Ticks @ 1 kHz)
+```bash
+gcc -O3 -Wall fluxmesh_burst_noise_bench.c -lm -o fluxmesh_burst_noise_bench && ./fluxmesh_burst_noise_bench
+```
+* **Verified Output (26 Bursts, Amp 500–2,000, Dur 10–50 Ticks):**
+  * `SNR Gain vs Linear IIR: +18.50 dB` (`+7.77 dB` vs `-10.73 dB` Linear IIR, `-35.10 dB` Raw)
+  * `Peak Spike Suppression: 97.4% reduction` (`5.14` vs `195.40` Linear IIR)
+
+
 ```text
 ==========================================================================
 [E2E PIPELINE] Layer 1 (8x4 Grid) -> Bridge (CRC8) -> Layer 2 (Cortex)
@@ -138,6 +148,21 @@ Summary: E2E Verified Packets = 60/60 | Cortical Fail-Safe Locks = 6
  -> Worst-Case (WCET)     : 6023515 ns / tick (incl. OS jitter)
  -> 1 kHz Budget Usage    : 0.0632 % (Budget: 1,000,000 ns)
  -> Anti-DCE Checksum Sink: 5.904746
+==========================================================================
+```
+```text
+==========================================================================
+[BURST NOISE BENCHMARK] 10-50 Tick High-Intensity Impulse Immunity
+==========================================================================
+ -> Total Simulated Ticks : 10000 Ticks (10.0s @ 1 kHz)
+ -> Injected Burst Events : 26 bursts (Amp 500-2,000, Dur 10-50 ticks)
+--------------------------------------------------------------------------
+ 1) Corrupted Raw Input   : SNR = -35.10 dB
+ 2) Standard Linear IIR   : SNR = -10.73 dB | Peak Spike = 195.40
+ 3) FluxMesh 32-Bit Core  : SNR =  +7.77 dB | Peak Spike = 5.14
+--------------------------------------------------------------------------
+ => SNR Gain vs Linear IIR: +18.50 dB
+ => Peak Spike Suppression: 97.4% reduction
 ==========================================================================
 ```
 ---
