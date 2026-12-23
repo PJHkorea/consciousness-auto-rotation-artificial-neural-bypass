@@ -51,7 +51,8 @@ It combines a **2D Spatial Grid Mesh (`FluxMesh`)**—which isolates damaged ele
 ```text
 consciousness-auto-rotation-artificial-neural-bypass/
 ├── [End-to-End Full-Stack Pipeline Demo]
-│   └── fluxmesh_e2e_pipeline_demo.c              # Layer 1 (8x4 Grid) -> Bridge (CRC8) -> Layer 2 (Cortex)
+│   ├── fluxmesh_e2e_pipeline_demo.c              # Layer 1 (8x4 Grid) -> Bridge (CRC8) -> Layer 2 (Cortex)
+│   └── fluxmesh_e2e_wcet_bench.c                 # 1,000,000-tick nanosecond latency & WCET profiler
 │
 ├── [Layer 1: 2D Grid Core & TRAT Scheduler]
 │   ├── fluxmesh_hybrid_test_core.h               # 32-bit cell filter & 64-bit 2D grid curl router
