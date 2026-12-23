@@ -122,8 +122,9 @@ gcc -O3 -Wall fluxmesh_e2e_wcet_bench.c -lm -o fluxmesh_e2e_wcet_bench && ./flux
 gcc -O3 -Wall fluxmesh_burst_noise_bench.c -lm -o fluxmesh_burst_noise_bench && ./fluxmesh_burst_noise_bench
 ```
 * **Verified Output (26 Bursts, Amp 500–2,000, Dur 10–50 Ticks):**
-  * `SNR Gain vs Linear IIR: +18.50 dB` (`+7.77 dB` vs `-10.73 dB` Linear IIR, `-35.10 dB` Raw)
-  * `Peak Spike Suppression: 97.4% reduction` (`5.14` vs `195.40` Linear IIR)
+  * `vs. Standard Linear IIR`: **+18.50 dB SNR Gain** (`+7.77 dB` vs `-10.73 dB`), **97.4% Peak Spike Suppression** (`5.14` vs `195.40`).
+  * `vs. Standard Linear KF`: **29.9% tighter Peak Spike Suppression** (`5.14` vs `7.32`), trading off `-5.62 dB` steady-state SNR (`+7.77 dB` vs `+13.39 dB`) to guarantee deterministic **O(1) nanosecond execution** and maximum hardware safety against sudden impulse surges.
+
 
 
 ```text
@@ -159,10 +160,11 @@ Summary: E2E Verified Packets = 60/60 | Cortical Fail-Safe Locks = 6
 --------------------------------------------------------------------------
  1) Corrupted Raw Input   : SNR = -35.10 dB
  2) Standard Linear IIR   : SNR = -10.73 dB | Peak Spike = 195.40
- 3) FluxMesh 32-Bit Core  : SNR =  +7.77 dB | Peak Spike = 5.14
+ 3) Standard Linear Kalman: SNR = +13.39 dB | Peak Spike = 7.32
+ 4) FluxMesh 32-Bit Core  : SNR =  +7.77 dB | Peak Spike = 5.14
 --------------------------------------------------------------------------
- => SNR Gain vs Linear IIR: +18.50 dB
- => Peak Spike Suppression: 97.4% reduction
+ => SNR Gain vs Linear IIR: +18.50 dB | Spike Suppression: 97.4%
+ => SNR Gain vs Linear KF : -5.62 dB | Spike Suppression: 29.9%
 ==========================================================================
 ```
 ---
