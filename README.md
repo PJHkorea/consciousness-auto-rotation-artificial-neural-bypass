@@ -1,9 +1,8 @@
 # Consciousness Auto-Rotation & Artificial Neural Bypass (FluxMesh + TRAT)
 
+A bare-metal, lock-free **3-tier real-time data-plane kernel** designed for safety-critical embedded Brain-Computer Interfaces (BCI) and neural bypass systems.
 
-A bare-metal, lock-free **3-tier real-time data-plane kernel** designed for safety-critical embedded Brain-Computer Interfaces (BCI) and neural bypass systems. 
-
-It combines a **2D Spatial Grid Mesh (`FluxMesh`)**—which isolates damaged electrodes (`-99.0f`) and reroutes signal flow via orthogonal curl vectors—with a **Temporal Rotation Artificial Topology (`TRAT`)** 3-chassis rolling scheduler for zero-jitter mode swaps and MMIO cold resets.
+It combines a **2D Spatial Grid Mesh (`FluxMesh`)**—which isolates damaged electrodes (`-99.0f`) and reroutes signal flow via orthogonal curl vectors—with a **Temporal Rotation Artificial Topology (`TRAT`)** 3-chassis rolling scheduler for zero-jitter mode swaps, pre-warmup revalidation, and MMIO cold resets.
 
 ---
 
@@ -42,8 +41,8 @@ It combines a **2D Spatial Grid Mesh (`FluxMesh`)**—which isolates damaged ele
 ## 2. Core Design Principles
 
 * **2D Spatial Grid Routing (`FluxMesh`):** Instead of treating electrodes as isolated 1D channels, `fluxmesh_hybrid_test_core.h` maps sensors onto a 2D spatial grid (`E / W / N / S` topology). When an adjacent node triggers apoptosis (`-99.0f`), the 64-bit mesh core masks the dead node (`0.0`) and deflects the signal trajectory along a diagonal curl vector (`dy = -gy * inv_depth`) without matrix inversion or `exp()` calls.
-* **Fail-Safe Apoptosis Latch (No Chattering):** In embedded BCI loops, auto-recovering an unstable electrode causes dangerous transient spikes. Damaged channels remain strictly locked (`is_isolated = true`) throughout the active cycle and are only re-evaluated during the isolated `TRAT Cold -> Next` shadow pre-warm phase.
-* **Zero-Jitter `TRAT` 3-Chassis Rotation:** Separates execution into **Active** (live duty), **Next** (zero-tolerance pre-warmup verification), and **Cold** (full state/covariance wash `x0=0.0, p00=1.0`), enabling single-clock pointer swaps.
+* **Fail-Safe Apoptosis Latch (No Chattering):** In embedded BCI loops, auto-recovering an unstable electrode causes dangerous transient spikes. Damaged channels remain strictly locked (`is_isolated = true`) throughout the active cycle and are only re-evaluated during the isolated `TRAT Cold -> Next` zero-tolerance shadow pre-warm phase.
+* **Zero-Jitter `TRAT` 3-Chassis Rotation:** Separates execution into **Active** (live duty), **Next** (shadow pre-warmup verification), and **Cold** (full state/covariance wash `x0=0.0, p00=1.0`), enabling single-clock pointer swaps.
 
 ---
 
@@ -51,6 +50,9 @@ It combines a **2D Spatial Grid Mesh (`FluxMesh`)**—which isolates damaged ele
 
 ```text
 consciousness-auto-rotation-artificial-neural-bypass/
+├── [End-to-End Full-Stack Pipeline Demo]
+│   └── fluxmesh_e2e_pipeline_demo.c              # Layer 1 (8x4 Grid) -> Bridge (CRC8) -> Layer 2 (Cortex)
+│
 ├── [Layer 1: 2D Grid Core & TRAT Scheduler]
 │   ├── fluxmesh_hybrid_test_core.h               # 32-bit cell filter & 64-bit 2D grid curl router
 │   ├── fluxmesh_constant_slot_test.h             # 20-byte ROM wave profiles (Delta/Theta/Alpha/Beta)
@@ -76,7 +78,16 @@ consciousness-auto-rotation-artificial-neural-bypass/
 
 > **Compiler Warning:** Always compile with `-O2` or `-O3`. **Never use `-ffast-math` or `-Ofast`**, as they optimize away IEEE-754 `NaN` self-inequality guards (`raw_signal != raw_signal`).
 
-### A. 8×4 (32-Channel) 2D Grid Bypass & TRAT Pre-Warmup Revalidation
+### A. End-to-End Full-Stack Pipeline (`Layer 1 8×4 Grid -> Bridge -> Layer 2 Cortex`)
+```bash
+gcc -O3 -Wall fluxmesh_e2e_pipeline_demo.c -lm -o fluxmesh_e2e_pipeline_demo && ./fluxmesh_e2e_pipeline_demo
+```
+* **Verified Output:**
+  * `[Tick 15]` Adjacent node `[1][3]` isolated $\rightarrow$ Target node `[1][2]` reroutes diagonally (`SpinalStatus=0x00 | Vec=(+0.0014, -0.0006) | CortexDead=FALSE | Energy=0.000002`).
+  * `[Tick 45]` Target node `[1][2]` directly hit $\rightarrow$ Cortical flow locked (`SpinalStatus=0xFF | Vec=(-99.0000, -99.0000) | CortexDead=TRUE | Energy=0.000000`).
+  * **Summary:** `E2E Verified Packets = 60/60 | Cortical Fail-Safe Locks = 6`
+
+### B. 8×4 (32-Channel) 2D Grid Bypass & TRAT Pre-Warmup Revalidation
 ```bash
 gcc -O3 -Wall fluxmesh_trat_8x4_bench.c -lm -o fluxmesh_trat_8x4_bench && ./fluxmesh_trat_8x4_bench
 ```
@@ -84,13 +95,13 @@ gcc -O3 -Wall fluxmesh_trat_8x4_bench.c -lm -o fluxmesh_trat_8x4_bench && ./flux
   * `[Tick 16]` Node `[1][3]` isolated (`-99.0`) $\rightarrow$ Neighbor `[1][2]` reroutes diagonally (`dx = +0.453752, dy = -0.069808`).
   * `[Tick 30]` 1-clock bank swap (`BETA_COGNITIVE`): Stabilized Node `[1][3]` restored (`locked_out = FALSE`); relapsed Node `[2][5]` blocked (`locked_out = TRUE`).
 
-### B. Layer 1 Spino-Cortical Direct Bridge (1,000 Steps @ 1 kHz)
+### C. Layer 1 Spino-Cortical Direct Bridge (1,000 Steps @ 1 kHz)
 ```bash
 gcc -O3 -Wall fluxmesh_spinal_direct_bridge_verify.c -lm -o fluxmesh_spinal_direct_bridge_verify && ./fluxmesh_spinal_direct_bridge_verify
 ```
 * **Verified Output:** `Checksum Jitter Errors: 0` | `Apoptosis Isolations: 500` | **`[RESULT] STATUS: PASSED`**
 
-### C. Layer 2 Cortical Resonance Engine (1,000 Steps @ 1 kHz)
+### D. Layer 2 Cortical Resonance Engine (1,000 Steps @ 1 kHz)
 ```bash
 gcc -O3 -Wall fluxmesh_cortical_verify.c -lm -o fluxmesh_cortical_verify && ./fluxmesh_cortical_verify
 ```
