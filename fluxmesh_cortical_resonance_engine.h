@@ -1,4 +1,4 @@
-%%bash
+/* %%bash*/
 # 1. 본체 코어 헤더(fluxmesh_cortical_resonance_engine.h) 복원 생성
 cat << 'EOF' > fluxmesh_cortical_resonance_engine.h
 #ifndef FLUXMESH_CORTICAL_RESONANCE_ENGINE_H
