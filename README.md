@@ -107,6 +107,38 @@ gcc -O3 -Wall fluxmesh_cortical_verify.c -lm -o fluxmesh_cortical_verify && ./fl
 ```
 * **Verified Output:** `Autonomic AI Reroutes: 21` | `Max Matrix Atten Drift: 0.000000000000000` | **`[RESULT] STATUS: PASSED`**
 
+### E. Full-Stack E2E Latency & WCET Benchmark (1,000,000 Ticks @ 32-Ch)
+```bash
+gcc -O3 -Wall fluxmesh_e2e_wcet_bench.c -lm -o fluxmesh_e2e_wcet_bench && ./fluxmesh_e2e_wcet_bench
+```
+* **Verified Output (32-Ch Full Grid + CRC8 + Cortex):**
+  * `Avg Tick Latency: 632.49 ns / tick` (`Min: 517 ns / tick`, ~19.7 ns per node)
+  * `1 kHz Real-Time Budget Usage: 0.0632 %` (1,000,000 ticks executed in `660.789 ms`)
+
+```text
+==========================================================================
+[E2E PIPELINE] Layer 1 (8x4 Grid) -> Bridge (CRC8) -> Layer 2 (Cortex)
+==========================================================================
+[Tick 15] SpinalStatus=0x00 | Vec=(+0.0014, -0.0006) | CortexDead=FALSE | Energy=0.000002
+[Tick 45] SpinalStatus=0xFF | Vec=(-99.0000, -99.0000) | CortexDead=TRUE | Energy=0.000000
+--------------------------------------------------------------------------
+Summary: E2E Verified Packets = 60/60 | Cortical Fail-Safe Locks = 6
+==========================================================================
+```
+
+```text
+==========================================================================
+[WCET BENCHMARK] 1,000,000 Ticks Full-Stack E2E Latency Report
+==========================================================================
+ -> Total Simulated Ticks : 1000000 Ticks (16.67 mins @ 1 kHz)
+ -> Total Wall-Clock Time : 660.789 ms
+ -> Avg Tick Latency      : 632.49 ns / tick
+ -> Min Tick Latency      : 517 ns / tick
+ -> Worst-Case (WCET)     : 6023515 ns / tick (incl. OS jitter)
+ -> 1 kHz Budget Usage    : 0.0632 % (Budget: 1,000,000 ns)
+ -> Anti-DCE Checksum Sink: 5.904746
+==========================================================================
+```
 ---
 
 ## License
