@@ -1,5 +1,6 @@
 /* %%writefile fluxmesh_burst_noise_bench.c */
 
+
 #include <stdio.h>
 #include <stdlib.h>
 #include <math.h>
@@ -22,6 +23,20 @@ static inline void bench_cell_init(BenchCell32* c) {
     c->fail_cnt = 0; c->is_isolated = false;
 }
 
+/* [비교군] 동일한 10Hz 공진 회전 및 조셉 폼 공분산을 사용하는 표준 선형 칼만 필터 */
+static inline float linear_kalman_step(BenchCell32* c, float in_sig, float cos_t, float sin_t) {
+    float x0_p = (cos_t * c->x0) - (sin_t * c->x1);
+    float x1_p = (sin_t * c->x0) + (cos_t * c->x1);
+    float k = c->p00 / (c->p00 + 1.0f);
+    float ik = 1.0f - k;
+    c->p00 = (ik * c->p00 * ik) + (k * k);
+    c->p11 = c->p00;
+    c->x0 = x0_p + k * (in_sig - x0_p);
+    c->x1 = x1_p;
+    return c->x0;
+}
+
+/* [대조군] 파데(Padé) 비선형 게인 감쇠가 결합된 FluxMesh 32비트 코어 */
 static inline float bench_cell_step(BenchCell32* c, float in_sig, float cos_t, float sin_t) {
     if (in_sig != in_sig || in_sig > 1e6f || in_sig < -1e6f) return c->x0;
     float x0_p = (cos_t * c->x0) - (sin_t * c->x1);
@@ -44,18 +59,22 @@ int main(void) {
     const float cos_t = cosf(omega);
     const float sin_t = sinf(omega);
 
+    BenchCell32 lk_cell;
     BenchCell32 fm_cell;
+    bench_cell_init(&lk_cell);
     bench_cell_init(&fm_cell);
 
     float iir_state = 0.0f;
     const float iir_alpha = 0.1f;
 
-    double sig_power = 0.0;
+    double sig_power  = 0.0;
     double raw_err_sq = 0.0;
     double iir_err_sq = 0.0;
+    double lk_err_sq  = 0.0;
     double fm_err_sq  = 0.0;
 
     float max_iir_spike = 0.0f;
+    float max_lk_spike  = 0.0f;
     float max_fm_spike  = 0.0f;
 
     srand(42);
@@ -85,24 +104,31 @@ int main(void) {
         /* 1. 일반 선형 IIR 필터 */
         iir_state = iir_state + iir_alpha * (corrupted - iir_state);
 
-        /* 2. FluxMesh 32비트 비선형 코어 */
+        /* 2. 표준 선형 칼만 필터 (Standard Linear Kalman) */
+        float lk_out = linear_kalman_step(&lk_cell, corrupted, cos_t, sin_t);
+
+        /* 3. FluxMesh 32비트 비선형 코어 */
         float fm_out = bench_cell_step(&fm_cell, corrupted, cos_t, sin_t);
 
         if (t >= 200) {
             sig_power  += (double)(clean * clean);
             raw_err_sq += (double)((corrupted - clean) * (corrupted - clean));
             iir_err_sq += (double)((iir_state - clean) * (iir_state - clean));
+            lk_err_sq  += (double)((lk_out - clean) * (lk_out - clean));
             fm_err_sq  += (double)((fm_out - clean) * (fm_out - clean));
 
             float iir_dev = fabsf(iir_state - clean);
+            float lk_dev  = fabsf(lk_out - clean);
             float fm_dev  = fabsf(fm_out - clean);
             if (iir_dev > max_iir_spike) max_iir_spike = iir_dev;
+            if (lk_dev  > max_lk_spike)  max_lk_spike  = lk_dev;
             if (fm_dev  > max_fm_spike)  max_fm_spike  = fm_dev;
         }
     }
 
     double snr_raw = 10.0 * log10(sig_power / raw_err_sq);
     double snr_iir = 10.0 * log10(sig_power / iir_err_sq);
+    double snr_lk  = 10.0 * log10(sig_power / lk_err_sq);
     double snr_fm  = 10.0 * log10(sig_power / fm_err_sq);
 
     printf("==========================================================================\n");
@@ -113,14 +139,17 @@ int main(void) {
     printf("--------------------------------------------------------------------------\n");
     printf(" 1) Corrupted Raw Input   : SNR = %+6.2f dB\n", snr_raw);
     printf(" 2) Standard Linear IIR   : SNR = %+6.2f dB | Peak Spike = %.2f\n", snr_iir, max_iir_spike);
-    printf(" 3) FluxMesh 32-Bit Core  : SNR = %+6.2f dB | Peak Spike = %.2f\n", snr_fm, max_fm_spike);
+    printf(" 3) Standard Linear Kalman: SNR = %+6.2f dB | Peak Spike = %.2f\n", snr_lk, max_lk_spike);
+    printf(" 4) FluxMesh 32-Bit Core  : SNR = %+6.2f dB | Peak Spike = %.2f\n", snr_fm, max_fm_spike);
     printf("--------------------------------------------------------------------------\n");
-    printf(" => SNR Gain vs Linear IIR: %+.2f dB\n", snr_fm - snr_iir);
-    printf(" => Peak Spike Suppression: %.1f%% reduction\n", (1.0f - (max_fm_spike / max_iir_spike)) * 100.0f);
+    printf(" => SNR Gain vs Linear IIR: %+.2f dB | Spike Suppression: %.1f%%\n",
+           snr_fm - snr_iir, (1.0f - (max_fm_spike / max_iir_spike)) * 100.0f);
+    printf(" => SNR Gain vs Linear KF : %+.2f dB | Spike Suppression: %.1f%%\n",
+           snr_fm - snr_lk, (1.0f - (max_fm_spike / max_lk_spike)) * 100.0f);
     printf("==========================================================================\n");
-
 
     return 0;
 }
+
 
 /* !gcc -O3 -Wall fluxmesh_burst_noise_bench.c -lm -o fluxmesh_burst_noise_bench && ./fluxmesh_burst_noise_bench */
