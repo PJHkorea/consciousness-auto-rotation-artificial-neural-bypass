@@ -24,6 +24,7 @@
  * @license GNU GPLv3
  */
 
+                                                 
 #ifndef FLUXMESH_HYBRID_TEST_CORE_H
 #define FLUXMESH_HYBRID_TEST_CORE_H
 
@@ -107,7 +108,9 @@ static inline float fluxmesh_cell32_process(CellNode32* const self, volatile flo
 
     /* [KR] 무거운 초월함수 exp() 호출을 박살 내고 사칙연산만으로 곡선을 그려내는 파데 유리함수 도메인 수축 매핑 */
     /* [EN] Padé [1/1] Rational Approximant for exponential scaling without ultra-heavy exp() call */
-    float scaled_energy = (x0_pred * x0_pred) + (x1_pred * x1_pred);
+    /* float scaled_energy = (x0_pred * x0_pred) + (x1_pred * x1_pred); 구조를 아래와같이 일시수정 */
+
+    float scaled_energy = ( raw_signal * raw_signal) * 0.01f;
     float num = 6.0f * scaled_energy;
     float den = 12.0f + (scaled_energy * scaled_energy);
     float linear_scale = num / den;
