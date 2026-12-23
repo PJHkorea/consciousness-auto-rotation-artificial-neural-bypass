@@ -123,3 +123,4 @@ int main(void) {
     return 0;
 }
 
+/* !gcc -O3 -Wall fluxmesh_burst_noise_bench.c -lm -o fluxmesh_burst_noise_bench && ./fluxmesh_burst_noise_bench */
