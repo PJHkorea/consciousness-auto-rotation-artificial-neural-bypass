@@ -1,5 +1,6 @@
-%%bash
-cat << 'EOF' > fluxmesh_spinal_direct_bridge.h
+/* %%bash
+cat << 'EOF' > fluxmesh_spinal_direct_bridge.h */
+
 #ifndef FLUXMESH_SPINAL_DIRECT_BRIDGE_H
 #define FLUXMESH_SPINAL_DIRECT_BRIDGE_H
 
@@ -133,4 +134,4 @@ int main(void) {
 }
 EOF
 
-gcc -O3 -Wall run_bridge_verify.c -lm -o run_bridge_verify && ./run_bridge_verify
+/* gcc -O3 -Wall run_bridge_verify.c -lm -o run_bridge_verify && ./run_bridge_verify */
