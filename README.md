@@ -4,6 +4,7 @@ A bare-metal, lock-free **3-tier real-time data-plane kernel** designed for safe
 
 It combines a **2D Spatial Grid Mesh (`FluxMesh`)**—which isolates damaged electrodes (`-99.0f`) and reroutes signal flow via orthogonal curl vectors—with a **Temporal Rotation Artificial Topology (`TRAT`)** 3-chassis rolling scheduler for zero-jitter mode swaps, pre-warmup revalidation, and MMIO cold resets.
 
+
 ---
 
 ## 1. 3-Tier System Architecture
@@ -170,5 +171,12 @@ Summary: E2E Verified Packets = 60/60 | Cortical Fail-Safe Locks = 6
 ```
 ---
 
+## 5. Related Architecture & Physical AI Extension
+
+The core mathematical and fault-tolerance principles of **FluxMesh** (scalar Joseph Form covariance, Padé rational impulse gating, apoptosis latching, and matrix-free curl rerouting) have been extended to **3D non-planar geometries** for robotics and dexterous manipulation:
+
+* **[Physical AI Tactile Spinal Kernel (`physical-ai-tactile-spinal-kernel`)](https://github.com/PJHkorea/physical-ai-tactile-spinal-kernel):** A 100% branchless 3D extension engineered for curved robotic joints and multi-finger tactile arrays. It generalizes 2D orthogonal curl routing into 3D tangent-plane cross-product rerouting ($\vec{n} \times \vec{G}$) and integrates a 1 kHz fault-immune incipient slip torque compensator (`~1.27 µs` for 16-Ch single finger, `~6.83 µs` for 80-Ch 5-finger dexterous hand).
+
+---
 ## License
 Distributed under the **GNU General Public License v3.0 (GPLv3)**. See `LICENSE` for details.
