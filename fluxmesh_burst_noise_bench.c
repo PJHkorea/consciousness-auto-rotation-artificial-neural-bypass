@@ -1,5 +1,11 @@
 /* %%writefile fluxmesh_burst_noise_bench.c */
-
+/**
+ * @file fluxmesh_burst_noise_bench.c
+ * @brief Comparative impulse noise immunity benchmark (Linear IIR vs. Linear KF vs. FluxMesh).
+ * @warning Compile with -O2 or -O3. Do not use -ffast-math or -Ofast, which
+ *          optimize away IEEE-754 NaN checks.
+ * @license GNU GPLv3
+ */
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -23,7 +29,7 @@ static inline void bench_cell_init(BenchCell32* c) {
     c->fail_cnt = 0; c->is_isolated = false;
 }
 
-/* [비교군] 동일한 10Hz 공진 회전 및 조셉 폼 공분산을 사용하는 표준 선형 칼만 필터 */
+/* Baseline 1: Standard linear Kalman filter with 10 Hz state rotation and Joseph form covariance */
 static inline float linear_kalman_step(BenchCell32* c, float in_sig, float cos_t, float sin_t) {
     float x0_p = (cos_t * c->x0) - (sin_t * c->x1);
     float x1_p = (sin_t * c->x0) + (cos_t * c->x1);
@@ -36,7 +42,7 @@ static inline float linear_kalman_step(BenchCell32* c, float in_sig, float cos_t
     return c->x0;
 }
 
-/* [대조군] 파데(Padé) 비선형 게인 감쇠가 결합된 FluxMesh 32비트 코어 */
+/* Target: FluxMesh 32-bit scalar core with Padé [1/2] nonlinear gain gating */
 static inline float bench_cell_step(BenchCell32* c, float in_sig, float cos_t, float sin_t) {
     if (in_sig != in_sig || in_sig > 1e6f || in_sig < -1e6f) return c->x0;
     float x0_p = (cos_t * c->x0) - (sin_t * c->x1);
@@ -53,7 +59,7 @@ static inline float bench_cell_step(BenchCell32* c, float in_sig, float cos_t, f
 }
 
 int main(void) {
-    const int TOTAL_TICKS = 10000; /* 10초 분량 (@ 1kHz) */
+    const int TOTAL_TICKS = 10000; /* 10.0 seconds @ 1 kHz */
     const float dt = 0.001f;
     const float omega = 2.0f * (float)M_PI * 10.0f * dt;
     const float cos_t = cosf(omega);
@@ -87,7 +93,7 @@ int main(void) {
         float white_noise = ((float)rand() / (float)RAND_MAX - 0.5f) * 1.0f;
 
         if (burst_rem == 0 && (rand() % 400) == 0) {
-            burst_rem = 10 + (rand() % 41); /* 10 ~ 50틱 지속 */
+            burst_rem = 10 + (rand() % 41); /* 10-50 tick burst duration */
             burst_amp = 500.0f + (float)(rand() % 1500);
             burst_events++;
         }
@@ -101,13 +107,13 @@ int main(void) {
 
         float corrupted = clean + white_noise + burst;
 
-        /* 1. 일반 선형 IIR 필터 */
+        /* 1. First-order linear IIR low-pass filter */
         iir_state = iir_state + iir_alpha * (corrupted - iir_state);
 
-        /* 2. 표준 선형 칼만 필터 (Standard Linear Kalman) */
+        /* 2. Standard linear Kalman filter */
         float lk_out = linear_kalman_step(&lk_cell, corrupted, cos_t, sin_t);
 
-        /* 3. FluxMesh 32비트 비선형 코어 */
+        /* 3. FluxMesh 32-bit nonlinear core */
         float fm_out = bench_cell_step(&fm_cell, corrupted, cos_t, sin_t);
 
         if (t >= 200) {
@@ -151,5 +157,7 @@ int main(void) {
     return 0;
 }
 
-
-/* !gcc -O3 -Wall fluxmesh_burst_noise_bench.c -lm -o fluxmesh_burst_noise_bench && ./fluxmesh_burst_noise_bench */
+/* ============================================================================
+ * Build & Execution (Google Colab):
+ *   !gcc -O3 -Wall fluxmesh_burst_noise_bench.c -lm -o fluxmesh_burst_noise_bench && ./fluxmesh_burst_noise_bench
+ * ============================================================================ */
