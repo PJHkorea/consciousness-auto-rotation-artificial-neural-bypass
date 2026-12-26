@@ -20,7 +20,7 @@ It combines a **2D Spatial Grid Mesh (`FluxMesh`)**—which isolates damaged ele
 │  • 64-Bit 2D Grid    : Inverse-square scaling + Curl vector bypass   │
 │  • TRAT 3-Chassis    : Active / Next (Shadow Pre-heat) / Cold Wash   │
 └──────────────────────────────────────────────────────────────────────┘
-       │  (24-Byte Packed Frame + Ping-Pong Double Buffer)
+       │  (25-Byte Packed Frame + Ping-Pong Double Buffer)
        ▼
 ┌──────────────────────────────────────────────────────────────────────┐
 │ BRIDGE: Spino-Cortical Direct Bridge (fluxmesh_spinal_direct_bridge) │
@@ -58,7 +58,9 @@ consciousness-auto-rotation-artificial-neural-bypass/
 │
 ├── [Layer 1: 2D Grid Core & TRAT Scheduler]
 │   ├── fluxmesh_hybrid_test_core.h               # 32-bit cell filter & 64-bit 2D grid curl router
+│   ├── fluxmesh_hybrid_core_verify.c             # Standalone unit verification runner for hybrid core
 │   ├── fluxmesh_constant_slot_test.h             # 20-byte ROM wave profiles (Delta/Theta/Alpha/Beta)
+│   ├── fluxmesh_trat_verify.c                    # 30-minute (1.8M ticks) TRAT 3-chassis cycle verifier
 │   ├── fluxmesh_trat_8x4_bench.c                 # 32-channel (8x4) grid + TRAT revalidation benchmark
 │   └── fluxmesh_burst_noise_bench.c              # 10-50 tick high-intensity burst noise SNR benchmark
 │
@@ -74,6 +76,7 @@ consciousness-auto-rotation-artificial-neural-bypass/
 │
 ├── legacy/                                       # Early single-node PoC prototypes
 └── LICENSE                                       # GNU General Public License v3.0
+
 ```
 
 ---
@@ -109,7 +112,7 @@ gcc -O3 -Wall fluxmesh_spinal_direct_bridge_verify.c -lm -o fluxmesh_spinal_dire
 ```bash
 gcc -O3 -Wall fluxmesh_cortical_verify.c -lm -o fluxmesh_cortical_verify && ./fluxmesh_cortical_verify
 ```
-* **Verified Output:** `Autonomic AI Reroutes: 21` | `Max Matrix Atten Drift: 0.000000000000000` | **`[RESULT] STATUS: PASSED`**
+* **Verified Output:** `Fail-Safe Isolation Locks: 21` | `Max Matrix Det Drift: 0.000000000000000` | **`[RESULT] STATUS: PASSED`**
 
 ### E. Full-Stack E2E Latency & WCET Benchmark (1,000,000 Ticks @ 32-Ch)
 ```bash
@@ -127,8 +130,66 @@ gcc -O3 -Wall fluxmesh_burst_noise_bench.c -lm -o fluxmesh_burst_noise_bench && 
   * `vs. Standard Linear IIR`: **+18.50 dB SNR Gain** (`+7.77 dB` vs `-10.73 dB`), **97.4% Peak Spike Suppression** (`5.14` vs `195.40`).
   * `vs. Standard Linear KF`: **29.9% tighter Peak Spike Suppression** (`5.14` vs `7.32`), trading off `-5.62 dB` steady-state SNR (`+7.77 dB` vs `+13.39 dB`) to guarantee deterministic **O(1) nanosecond execution** and maximum hardware safety against sudden impulse surges.
 
+### G. Standalone Core & 30-Minute TRAT Cycle Unit Verifiers
+```bash
+gcc -O3 -Wall fluxmesh_hybrid_core_verify.c -lm -o fluxmesh_hybrid_core_verify && ./fluxmesh_hybrid_core_verify
+gcc -O3 -Wall fluxmesh_trat_verify.c -lm -o fluxmesh_trat_verify && ./fluxmesh_trat_verify
+```
+* **Verified Output:**
+  * `fluxmesh_hybrid_core_verify`: Confirms unitary covariance convergence (`1/n+1`), orthogonal curl deflection (`EAST = -99.0f`), and 11-hit apoptosis latching.
+  * `fluxmesh_trat_verify`: Confirms mid-cycle target isolation (`Tick 1,000,000`), 10-minute shadow pre-warming (`Tick 1,500,000`), and `O(1)` 30-minute pointer rotation with cold state wash (`Tick 1,800,000`) $\rightarrow$ **`[RESULT] STATUS: PASSED`**.
 
 
+---
+
+### fluxmesh_hybrid_core_verify.c
+```text
+=== 1. Nominal Signal Filtering & Covariance Convergence ===
+Tick 0 | Filtered Out: 2.3077 | Cov p00: 0.5000
+Tick 1 | Filtered Out: 3.4716 | Cov p00: 0.3333
+Tick 2 | Filtered Out: 4.1542 | Cov p00: 0.2500
+Tick 3 | Filtered Out: 4.5537 | Cov p00: 0.2000
+Tick 4 | Filtered Out: 4.7523 | Cov p00: 0.1667
+
+=== 2. 2D Curl Rerouting on Neighbor Fault (EAST = -99.0f) ===
+Rerouted Vector -> dx: -0.080645, dy: -0.096774 (Depth: 61.0000)
+
+=== 3. Over-Range Surge (2e6f) & Apoptosis Latch Verification ===
+Hit 01 | Output: -99.0 | fail_cnt: 1 | isolated: FALSE
+Hit 10 | Output: -99.0 | fail_cnt: 10 | isolated: FALSE
+Hit 11 | Output: -99.0 | fail_cnt: 11 | isolated: TRUE
+```
+
+### fluxmesh_trat_verify.c
+```text
+==========================================================================
+[TRAT SCHEDULER VERIFY] 30-Minute (1,800,000 Ticks @ 1 kHz) Cycle Test
+==========================================================================
+[Tick 0000000] Active=ALPHA_SMR_CONSCIOUS_DRIVE | Next=ALPHA_SMR_CONSCIOUS_DRIVE | Cold=ALPHA_SMR_CONSCIOUS_DRIVE
+[Tick 1000000] Target updated -> Active Slot=ALPHA_SMR_CONSCIOUS_DRIVE (Isolated), Next x0=0.0000
+[Tick 1500000] Pre-heat zone  -> Active Slot=ALPHA_SMR_CONSCIOUS_DRIVE, Next Slot=BETA_COGNITIVE_ACTIVE (Next x0=1.5000)
+[Tick 1800000] 1-Clock Swap   -> Active Slot=BETA_COGNITIVE_ACTIVE (Active x0=1.5000) | Cold Wash x0=0.0000, p00=1.0000
+--------------------------------------------------------------------------
+[RESULT] STATUS: PASSED
+==========================================================================
+```
+
+
+### fluxmesh_cortical_verify.c
+```text
+==============================================================================
+FLUXMESH Cortical Resonance Engine (Layer 2) Verification Report
+==============================================================================
+ -> Total Ingested Packets : 1000 Steps
+ -> Fail-Safe Isolation Locks: 21 (Target: ==21)
+ -> Max Matrix Det Drift   : 0.000000000000000
+ -> Avg Attractor Power    : 0.6153846132
+------------------------------------------------------------------------------
+[RESULT] STATUS: PASSED
+==============================================================================
+```
+
+### fluxmesh_e2e_pipeline_demo.c
 ```text
 ==========================================================================
 [E2E PIPELINE] Layer 1 (8x4 Grid) -> Bridge (CRC8) -> Layer 2 (Cortex)
@@ -140,19 +201,50 @@ Summary: E2E Verified Packets = 60/60 | Cortical Fail-Safe Locks = 6
 ==========================================================================
 ```
 
+### fluxmesh_e2e_wcet_bench.c
 ```text
 ==========================================================================
 [WCET BENCHMARK] 1,000,000 Ticks Full-Stack E2E Latency Report
 ==========================================================================
  -> Total Simulated Ticks : 1000000 Ticks (16.67 mins @ 1 kHz)
- -> Total Wall-Clock Time : 660.789 ms
- -> Avg Tick Latency      : 632.49 ns / tick
- -> Min Tick Latency      : 517 ns / tick
- -> Worst-Case (WCET)     : 6023515 ns / tick (incl. OS jitter)
- -> 1 kHz Budget Usage    : 0.0632 % (Budget: 1,000,000 ns)
+ -> Total Wall-Clock Time : 856.480 ms
+ -> Avg Tick Latency      : 818.05 ns / tick
+ -> Min Tick Latency      : 535 ns / tick
+ -> Worst-Case (WCET)     : 4026313 ns / tick (incl. OS jitter)
+ -> 1 kHz Budget Usage    : 0.0818 % (Budget: 1,000,000 ns)
  -> Anti-DCE Checksum Sink: 5.904746
 ==========================================================================
 ```
+
+### fluxmesh_trat_8x4_bench.c
+```text
+=== 8x4 (32-Channel) FluxMesh + TRAT Integrated Benchmark ===
+
+[Tick 16] Fault Isolation & 8x4 Mesh Bypass Snapshot:
+  -> Node [1][3] (idx 11): isolated=TRUE | out=-99.0
+  -> Node [1][2] (idx 10) Neighbors: E=-99.00, W=-0.650, N=-0.600, S=-0.700
+  -> Node [1][2] (idx 10) Bypass Vec: dx=+0.453752, dy=-0.069808 (depth=0.432500)
+
+[Tick 30] 1-Clock Bank Swap Done! Active Bank=1 (BETA_COGNITIVE)
+  -> Recovered Node [1][3] (idx 11) locked_out = FALSE
+  -> Relapsed  Node [2][5] (idx 21) locked_out = TRUE
+```
+
+### fluxmesh_spinal_direct_bridge_verify.c
+```text
+==============================================================================
+FLUXMESH Spino-Cortical Direct Bridge (Layer 1) Verification Report
+==============================================================================
+ -> Total Processed Steps  : 1000 Steps (@ 1 kHz)
+ -> Checksum Jitter Errors : 0 (Target: 0)
+ -> Apoptosis Isolations   : 500 (Target: >=15)
+ -> Filter Residual Drift  : 0.161704
+------------------------------------------------------------------------------
+[RESULT] STATUS: PASSED
+==============================================================================
+```
+
+### fluxmesh_burst_noise_bench.c
 ```text
 ==========================================================================
 [BURST NOISE BENCHMARK] 10-50 Tick High-Intensity Impulse Immunity
