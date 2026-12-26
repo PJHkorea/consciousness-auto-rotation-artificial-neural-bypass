@@ -1,5 +1,4 @@
-%%bash
-cat << 'EOF' > fluxmesh_hybrid_core_verify.c
+/* %%writefile fluxmesh_hybrid_core_verify.c */
 /**
  * @file fluxmesh_hybrid_core_verify.c
  * @brief Standalone unit verification runner for the 32/64-bit hybrid core.
@@ -38,6 +37,8 @@ int main(void) {
 
     return 0;
 }
-EOF
 
-gcc -O3 -Wall fluxmesh_hybrid_core_verify.c -lm -o fluxmesh_hybrid_core_verify && ./fluxmesh_hybrid_core_verify
+/* ============================================================================
+ * Build & Execution (Google Colab):
+ *   !gcc -O3 -Wall fluxmesh_hybrid_core_verify.c -lm -o fluxmesh_hybrid_core_verify && ./fluxmesh_hybrid_core_verify
+ * ============================================================================ */
