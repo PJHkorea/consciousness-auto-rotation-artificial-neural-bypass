@@ -86,9 +86,9 @@ static inline float fluxmesh_cell32_process(CellNode32* const self, volatile flo
     if (raw_signal != raw_signal || raw_signal > 1e6f || raw_signal < -1e6f) {
         self->fail_cnt++;
         if (self->fail_cnt > 10) {
-            self->is_isolated = true; /* [KR] 🚨 세포 사멸 트리거 / [EN] Trigger Apoptosis */
+            self->is_isolated = true; /* [KR]  세포 사멸 트리거 / [EN] Trigger Apoptosis */
         }
-        return -99.0f; /* [KR] 💀 이웃 노드들에게 격리 사망 신호 브로드캐스팅 / [EN] Broadcast Death Signal to Neighbors */
+        return -99.0f; /* [KR]  이웃 노드들에게 격리 사망 신호 브로드캐스팅 / [EN] Broadcast Death Signal to Neighbors */
     }
     
     if (self->is_isolated) return -99.0f;
@@ -179,11 +179,11 @@ static inline MeshVector64 fluxmesh_core64_process(MeshNode64* const self, const
     self->depth = (Spatial_Gradient_X * Spatial_Gradient_X) + (Spatial_Gradient_Y * Spatial_Gradient_Y);
     double linear_scale = 1.0 / (1.0 + self->depth);
 
-    /* 📌 THE MASTER TRICK: Inject a cross-axis negative sign (-) to induce a spontaneous Clockwise Vorticity (Curl) */
-    /* 📌 [KR] 설계의 백미: 출력 축에 마이너스(-) 부호 대칭 구조를 강제 교차 결합하여, 미분 없이 시계 방향 소용돌이(Curl) 자율 우회장 발현 */
-    /* 📌 [EN] Inject a cross-axis negative sign (-) to induce a spontaneous Clockwise Vorticity (Curl) along diagonal pathways */
+    /*  TRICK: Inject a cross-axis negative sign (-) to induce a spontaneous Clockwise Vorticity (Curl) */
+    /*  [KR] 출력 축에 마이너스(-) 부호 대칭 구조를 강제 교차 결합하여, 미분 없이 시계 방향 소용돌이(Curl) 자율 우회장 발현 */
+    /*  [EN] Inject a cross-axis negative sign (-) to induce a spontaneous Clockwise Vorticity (Curl) along diagonal pathways */
     output_vector.dx = Spatial_Gradient_X * linear_scale;
-    output_vector.dy = -Spatial_Gradient_Y * linear_scale; /* [KR] 고장 구역을 피해 흐름을 사선 대각선으로 휘어 감는 무서운 트릭 / [EN] Negative sign forces diagonal rerouting around dead zones */
+    output_vector.dy = -Spatial_Gradient_Y * linear_scale; /* [KR] 고장 구역을 피해 흐름을 사선 대각선으로 휘어 감는 트릭 / [EN] Negative sign forces diagonal rerouting around dead zones */
 
     return output_vector;
 }
