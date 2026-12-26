@@ -149,7 +149,7 @@ static inline void fluxmesh_cortical_run_stress_test(CorticalTestTelemetry* cons
 
 /**
  * @brief Diagnostic reporter to verify the Cortical Resonance pipeline integrity specifications.
- * [KR] 후학들이 대뇌 수신 파이프라인의 행렬 복원 신뢰도 통과 유무를 한눈에 볼 수 있도록 터미널 창에 뿌려주는 최종 규격 성적표 함수.
+ * [KR] 대뇌 수신 파이프라인의 행렬 복원 신뢰도 통과 유무 확인 터미널.
  */
 static inline void fluxmesh_cortical_print_report(const CorticalTestTelemetry* const telemetry) {
     printf("\n==============================================================================\n");
