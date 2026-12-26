@@ -274,7 +274,8 @@ FLUXMESH Spino-Cortical Direct Bridge (Layer 1) Verification Report
 
 The core mathematical and fault-tolerance principles of **FluxMesh** (scalar Joseph Form covariance, Padé rational impulse gating, apoptosis latching, and matrix-free curl rerouting) have been extended to **3D non-planar geometries** for robotics and dexterous manipulation:
 
-* **[Physical AI Tactile Spinal Kernel (`physical-ai-tactile-spinal-kernel`)](https://github.com/PJHkorea/physical-ai-tactile-spinal-kernel):** A 100% branchless 3D extension engineered for curved robotic joints and multi-finger tactile arrays. It generalizes 2D orthogonal curl routing into 3D tangent-plane cross-product rerouting ($\vec{n} \times \vec{G}$) and integrates a 1 kHz fault-immune incipient slip torque compensator (`~1.27 µs` for 16-Ch single finger, `~6.83 µs` for 80-Ch 5-finger dexterous hand).
+* **[Physical AI Tactile Spinal Kernel (`physical-ai-tactile-spinal-kernel`)](https://github.com/PJHkorea/physical-ai-tactile-spinal-kernel):** A 100% branchless 3D extension engineered for curved robotic joints and multi-finger tactile arrays. It generalizes 2D orthogonal curl routing into 3D tangent-plane cross-product rerouting ($\vec{n} \times \vec{G}$) and integrates a 1 kHz fault-immune incipient slip torque compensator (`~0.77 µs` for 16-Ch single finger, `~7.67 µs` for 80-Ch 5-finger dexterous hand).
+
 
 ---
 ## License
