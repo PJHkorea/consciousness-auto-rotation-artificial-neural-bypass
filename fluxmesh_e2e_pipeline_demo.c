@@ -1,8 +1,12 @@
-%%bash
-# Prerequisite: Ensure fluxmesh_hybrid_test_core.h and fluxmesh_cortical_resonance_engine.h exist in the current directory.
+/* %%writefile fluxmesh_e2e_pipeline_demo.c */
+/**
+ * @file fluxmesh_e2e_pipeline_demo.c
+ * @brief End-to-end integration demo: Layer 1 (8x4 Grid) -> Bridge (CRC8) -> Layer 2 (Cortex).
+ * @warning Compile with -O2 or -O3. Do not use -ffast-math or -Ofast, which
+ *          optimize away IEEE-754 NaN checks.
+ * @license GNU GPLv3
+ */
 
-# 1. Generate end-to-end integration pipeline test source
-cat << 'EOF' > fluxmesh_e2e_pipeline_demo.c
 #include <stdio.h>
 #include <math.h>
 #include "fluxmesh_hybrid_test_core.h"
@@ -101,7 +105,8 @@ int main(void) {
     printf("==========================================================================\n");
     return 0;
 }
-EOF
 
-# 2. Compile and execute (omit -ffast-math to preserve IEEE-754 NaN guards)
-gcc -O3 -Wall fluxmesh_e2e_pipeline_demo.c -lm -o fluxmesh_e2e_pipeline_demo && ./fluxmesh_e2e_pipeline_demo
+/* ============================================================================
+ * Build & Execution (Google Colab):
+ *   !gcc -O3 -Wall fluxmesh_e2e_pipeline_demo.c -lm -o fluxmesh_e2e_pipeline_demo && ./fluxmesh_e2e_pipeline_demo
+ * ============================================================================ */
