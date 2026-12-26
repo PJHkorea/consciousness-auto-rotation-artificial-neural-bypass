@@ -1,7 +1,4 @@
-%%bash
-# Prerequisite: Ensure the cleaned fluxmesh_constant_slot_test.h exists in the current directory.
-
-cat << 'EOF' > fluxmesh_trat_verify.c
+/* %%writefile fluxmesh_trat_verify.c */
 /**
  * @file fluxmesh_trat_verify.c
  * @brief Standalone verification runner for the TRAT 3-chassis rolling scheduler.
@@ -64,6 +61,8 @@ int main(void) {
     printf("==========================================================================\n");
     return passed ? 0 : 1;
 }
-EOF
 
-gcc -O3 -Wall fluxmesh_trat_verify.c -lm -o fluxmesh_trat_verify && ./fluxmesh_trat_verify
+/* ============================================================================
+ * Build & Execution (Google Colab):
+ *   !gcc -O3 -Wall fluxmesh_trat_verify.c -lm -o fluxmesh_trat_verify && ./fluxmesh_trat_verify
+ * ============================================================================ */
