@@ -1,5 +1,4 @@
 /* %%writefile fluxmesh_cortical_resonance_engine.h */
-// Paste the cleaned C header contents below this magic line.
 
 /**
  * @file fluxmesh_cortical_resonance_engine.h
