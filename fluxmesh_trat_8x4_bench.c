@@ -1,5 +1,12 @@
-%%bash
-cat << 'EOF' > bench_8x4_grid.c
+/* %%writefile fluxmesh_trat_8x4_bench.c */
+/**
+ * @file fluxmesh_trat_8x4_bench.c
+ * @brief Integrated 8x4 (32-channel) spatial fault bypass and TRAT 3-chassis swap benchmark.
+ * @warning Compile with -O2 or -O3. Do not use -ffast-math or -Ofast, which
+ *          optimize away IEEE-754 NaN checks.
+ * @license GNU GPLv3
+ */
+
 #include <stdio.h>
 #include <stdbool.h>
 #include <stdint.h>
@@ -98,20 +105,20 @@ int main(void) {
         float inputs[TOTAL_CH];
         for (int i = 0; i < TOTAL_CH; i++) {
             int r = i / COLS;
-            inputs[i] = -0.60f - (0.05f * r); // 행별 미세 전위 구배 부여 (비대칭 Y축 유도)
+            inputs[i] = -0.60f - (0.05f * r); /* Apply row-wise potential gradient for asymmetric Y-axis response */
         }
 
-        // 1~14틱: [1][3] (인덱스 11) 채널에 영구 단선 폭주 주입
+        /* Ticks 1-14: Inject persistent over-range fault at node [1][3] (idx 11) */
         if (step <= 14) inputs[11] = 2.5e6f;
-        // 22틱(예열 구간): [2][5] (인덱스 21) 채널에 간헐적 재발 폭주 주입
+        /* Tick 22 (pre-heat window): Inject transient relapse fault at node [2][5] (idx 21) */
         if (step == 22) inputs[21] = 2.5e6f;
 
-        // 1층 32채널 Active 실행
+        /* Layer 1: Execute 32-channel active bank filtering */
         for (int i = 0; i < TOTAL_CH; i++) {
             cell_out[i] = step_cell32(&gov.bank[gov.active_id][i], inputs[i]);
         }
 
-        // 2층 8x4 전체 메쉬 이웃 매핑 및 우회 벡터 계산
+        /* Layer 2: Compute 8x4 neighbor gradients and curl bypass vectors */
         for (int i = 0; i < TOTAL_CH; i++) {
             int r = i / COLS, c = i % COLS;
             float e = (c < COLS - 1) ? cell_out[i + 1] : cell_out[i];
@@ -121,7 +128,7 @@ int main(void) {
             route_grid64(&routers[i], e, w, n, s);
         }
 
-        // 16틱 시점: 고장 노드 [1][3](idx 11) 및 인접 노드 [1][2](idx 10) 상태 리포트
+        /* Tick 16: Log fault isolation on node [1][3] (idx 11) and bypass vector on neighbor [1][2] (idx 10) */
         if (step == 16) {
             printf("\n[Tick %02d] Fault Isolation & 8x4 Mesh Bypass Snapshot:\n", step);
             printf("  -> Node [1][3] (idx 11): isolated=%s | out=%.1f\n",
@@ -132,7 +139,7 @@ int main(void) {
                    routers[10].vx, routers[10].vy, routers[10].depth);
         }
 
-        // 20~29틱: Next 예비조 무부하 예열 및 건전성 심사
+        /* Ticks 20-29: Shadow pre-heat and anti-chattering health validation on standby (Next) bank */
         if (gov.tick >= 20 && gov.tick < 30) {
             if (gov.tick == 20) {
                 for (int i = 0; i < TOTAL_CH; i++) {
@@ -148,7 +155,7 @@ int main(void) {
             }
         }
 
-        // 30틱 만기: 1클럭 포인터 삼각 스왑 및 Cold 세척
+        /* Tick 30: Execute O(1) pointer rotation and cold-bank state reset */
         if (gov.tick >= 30) {
             for (int i = 0; i < TOTAL_CH; i++) {
                 if (!gov.preheat_ok[i]) gov.bank[gov.next_id][i].locked_out = true;
@@ -172,7 +179,8 @@ int main(void) {
     }
     return 0;
 }
-EOF
 
-gcc -O3 -Wall bench_8x4_grid.c -o bench_8x4_grid
-./bench_8x4_grid
+/* ============================================================================
+ * Build & Execution (Google Colab):
+ *   !gcc -O3 -Wall fluxmesh_trat_8x4_bench.c -lm -o fluxmesh_trat_8x4_bench && ./fluxmesh_trat_8x4_bench
+ * ============================================================================ */
