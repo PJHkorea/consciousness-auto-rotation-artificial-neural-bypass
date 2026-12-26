@@ -1,5 +1,12 @@
-/* %%bash
-cat << 'EOF' > fluxmesh_spinal_direct_bridge.h */
+/* %%writefile fluxmesh_spinal_direct_bridge.h*/
+
+/**
+ * @file fluxmesh_spinal_direct_bridge.h
+ * @brief Lock-free spino-cortical direct bridge with ping-pong double buffering and O(1) CRC8.
+ * @warning Compile with -O2 or -O3. Do not use -ffast-math or -Ofast, which
+ *          optimize away IEEE-754 NaN checks.
+ * @license GNU GPLv3
+ */
 
 #ifndef FLUXMESH_SPINAL_DIRECT_BRIDGE_H
 #define FLUXMESH_SPINAL_DIRECT_BRIDGE_H
@@ -10,7 +17,7 @@ cat << 'EOF' > fluxmesh_spinal_direct_bridge.h */
 
 #define SPIN_SYNC_HEADER 0xAA55
 
-/* J1850 256-Byte Branchless CRC8 Lookup Table (대뇌 수신 코어와 동일 규격) */
+/* J1850 256-byte branchless CRC8 lookup table */
 static const uint8_t spinal_crc8_table[256] = {
     0x00,0x1D,0x3A,0x27,0x74,0x69,0x4E,0x53,0xE8,0xF5,0xD2,0xCF,0x9C,0x81,0xA6,0xBB,
     0xCD,0xD0,0xF7,0xEA,0xB9,0xA4,0x83,0x9E,0x25,0x38,0x1F,0x02,0x51,0x4C,0x6B,0x76,
@@ -30,6 +37,12 @@ static const uint8_t spinal_crc8_table[256] = {
     0x7F,0x62,0x45,0x58,0x0B,0x16,0x31,0x2C,0x97,0x8A,0xAD,0xB0,0xE3,0xFE,0xD9,0xC4
 };
 
+/**
+ * @brief Computes J1850 CRC8 checksum in O(1) per byte via lookup table.
+ * @param data Pointer to volatile byte buffer.
+ * @param len Number of bytes to checksum.
+ * @return 8-bit CRC digest.
+ */
 static inline uint8_t calc_fast_crc8(const volatile uint8_t* data, size_t len) {
     uint8_t crc = 0x00;
     for (size_t i = 0; i < len; i++) {
@@ -38,32 +51,43 @@ static inline uint8_t calc_fast_crc8(const volatile uint8_t* data, size_t len) {
     return crc;
 }
 
+/**
+ * @struct SpinalPacket
+ * @brief Packed 25-byte binary frame for tear-free spino-cortical transmission.
+ */
 #pragma pack(push, 1)
 typedef struct {
-    uint16_t sync;
-    uint16_t node_id;
-    uint8_t  status;
-    uint8_t  reserved[3];
-    uint32_t sequence;
-    float    p00;
-    float    dx;
-    float    dy;
-    uint8_t  crc8;
+    uint16_t sync;        /**< Sync header (0xAA55) */
+    uint16_t node_id;     /**< Source channel identifier */
+    uint8_t  status;      /**< Node health flag (0x00: nominal, 0xFF: isolated) */
+    uint8_t  reserved[3]; /**< Explicit 32-bit alignment padding */
+    uint32_t sequence;    /**< Monotonic packet sequence counter */
+    float    p00;         /**< Scalar error covariance */
+    float    dx;          /**< Filtered state x0 (or -99.0f on isolation) */
+    float    dy;          /**< Filtered state x1 (or -99.0f on isolation) */
+    uint8_t  crc8;        /**< J1850 CRC8 integrity checksum */
 } SpinalPacket;
 #pragma pack(pop)
 
-/* 나노초 무중단 핑퐁 더블 버퍼 */
+/* Lock-free ping-pong double buffer state */
 static volatile SpinalPacket tx_ping_pong_buffer[2];
 static volatile uint8_t current_buffer_idx = 0;
 static uint32_t spinal_tx_seq = 0;
 
-/* 32비트 말초 셀 구조체 */
+/**
+ * @struct CellNode32
+ * @brief Single-precision peripheral filter node state.
+ */
 typedef struct {
-    float    x0, x1, p00, p11;
-    uint32_t fail_cnt;
-    bool     is_isolated;
+    float    x0, x1, p00, p11; /**< Scalar state and covariance variables */
+    uint32_t fail_cnt;         /**< Consecutive over-range fault counter */
+    bool     is_isolated;      /**< Permanent isolation flag */
 } CellNode32;
 
+/**
+ * @brief Initializes a 32-bit peripheral filter node.
+ * @param self Pointer to the cell node instance.
+ */
 static inline void fluxmesh_cell32_init(CellNode32* const self) {
     self->x0 = 0.0f; self->x1 = 0.0f;
     self->p00 = 1.0f; self->p11 = 1.0f;
@@ -71,7 +95,13 @@ static inline void fluxmesh_cell32_init(CellNode32* const self) {
     self->is_isolated = false;
 }
 
-/* 척수 직입 동기화 브릿지 실행 (1층 필터링 -> 패킷 직렬화 -> 메모리 장벽 스왑) */
+/**
+ * @brief Executes Layer 1 filtering, packet serialization, CRC8 signing, and atomic buffer flip.
+ * @param cell Pointer to the peripheral cell node.
+ * @param raw_signal Volatile raw ADC/sensor sample.
+ * @param cos_t Precomputed cosine phase factor.
+ * @param sin_t Precomputed sine phase factor.
+ */
 static inline void fluxmesh_spinal_bridge_execute(
     CellNode32* const cell, volatile float raw_signal, float cos_t, float sin_t
 ) {
@@ -83,7 +113,7 @@ static inline void fluxmesh_spinal_bridge_execute(
     pkt->reserved[0] = 0; pkt->reserved[1] = 0; pkt->reserved[2] = 0;
     pkt->sequence = spinal_tx_seq++;
 
-    /* EMP(±1e6f 초과) 및 IEEE-754 NaN 감지 -> 즉각 세포 사멸(0xFF, -99.0f) 봉쇄 */
+    /* Isolate on over-range voltage surge (>1e6f) or IEEE-754 NaN */
     if (raw_signal != raw_signal || raw_signal > 1e6f || raw_signal < -1e6f) {
         if (++cell->fail_cnt > 10) cell->is_isolated = true;
         pkt->status = 0xFF;
@@ -114,24 +144,9 @@ static inline void fluxmesh_spinal_bridge_execute(
 
     pkt->crc8 = calc_fast_crc8((const volatile uint8_t*)pkt, sizeof(SpinalPacket) - 1);
 
-    /* 컴파일러 메모리 장벽 후 원자적 핑퐁 스왑 */
+    /* Enforce compiler memory barrier prior to atomic ping-pong buffer swap */
     __asm__ volatile("" ::: "memory");
     current_buffer_idx = back_idx;
 }
 
 #endif /* FLUXMESH_SPINAL_DIRECT_BRIDGE_H */
-EOF
-
-cat << 'EOF' > run_bridge_verify.c
-#include <stdio.h>
-#include "fluxmesh_spinal_direct_bridge_test.h"
-
-int main(void) {
-    BridgeTestTelemetry telemetry;
-    fluxmesh_spinal_bridge_run_stress_test(&telemetry, 1000);
-    fluxmesh_spinal_bridge_print_report(&telemetry);
-    return 0;
-}
-EOF
-
-/* gcc -O3 -Wall run_bridge_verify.c -lm -o run_bridge_verify && ./run_bridge_verify */
