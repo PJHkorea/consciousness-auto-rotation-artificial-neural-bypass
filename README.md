@@ -75,8 +75,10 @@ consciousness-auto-rotation-artificial-neural-bypass/
 │   ├── fluxmesh_cortical_resonance_engine_test.h # Attractor convergence & drift verification harness
 │   └── fluxmesh_cortical_verify.c                # Layer-2 cortical verification runner
 │
+├── colab/                                        # 14-step Google Colab sequential verification track
 ├── legacy/                                       # Early single-node PoC prototypes
 └── LICENSE                                       # GNU General Public License v3.0
+
 
 ```
 
@@ -84,7 +86,10 @@ consciousness-auto-rotation-artificial-neural-bypass/
 
 ## 4. Build & Verification Benchmarks
 
+> **No Local C Toolchain?** Run all 14 steps directly in your browser on a free CPU runtime via [`colab/`](./colab/README.md).
+>
 > **Compiler Warning:** Always compile with `-O2` or `-O3`. **Never use `-ffast-math` or `-Ofast`**, as they optimize away IEEE-754 `NaN` self-inequality guards (`raw_signal != raw_signal`).
+
 
 ### A. End-to-End Full-Stack Pipeline (`Layer 1 8×4 Grid -> Bridge -> Layer 2 Cortex`)
 ```bash
