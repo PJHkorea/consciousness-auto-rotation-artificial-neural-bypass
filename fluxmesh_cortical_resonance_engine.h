@@ -1,6 +1,12 @@
-/* %%bash*/
-# 1. 본체 코어 헤더(fluxmesh_cortical_resonance_engine.h) 복원 생성
-cat << 'EOF' > fluxmesh_cortical_resonance_engine.h
+/* %%writefile fluxmesh_cortical_resonance_engine.h */
+// Paste the cleaned C header contents below this magic line.
+
+/**
+ * @file fluxmesh_cortical_resonance_engine.h
+ * @brief Layer 2 cortical ingress validation gate and covariance matrix recovery engine.
+ * @license GNU GPLv3
+ */
+
 #ifndef FLUXMESH_CORTICAL_RESONANCE_ENGINE_H
 #define FLUXMESH_CORTICAL_RESONANCE_ENGINE_H
 
@@ -10,7 +16,7 @@ cat << 'EOF' > fluxmesh_cortical_resonance_engine.h
 
 #define SPIN_SYNC_HEADER 0xAA55
 
-/* J1850 256-Byte Branchless CRC8 Lookup Table */
+/* J1850 256-byte branchless CRC8 lookup table */
 static const uint8_t cortical_crc8_table[256] = {
     0x00,0x1D,0x3A,0x27,0x74,0x69,0x4E,0x53,0xE8,0xF5,0xD2,0xCF,0x9C,0x81,0xA6,0xBB,
     0xCD,0xD0,0xF7,0xEA,0xB9,0xA4,0x83,0x9E,0x25,0x38,0x1F,0x02,0x51,0x4C,0x6B,0x76,
@@ -30,27 +36,39 @@ static const uint8_t cortical_crc8_table[256] = {
     0x7F,0x62,0x45,0x58,0x0B,0x16,0x31,0x2C,0x97,0x8A,0xAD,0xB0,0xE3,0xFE,0xD9,0xC4
 };
 
+/**
+ * @struct InboundSpinalPacket
+ * @brief Packed 25-byte binary frame received from the spino-cortical bridge.
+ */
 #pragma pack(push, 1)
 typedef struct {
-    uint16_t sync;
-    uint16_t node_id;
-    uint8_t  status;
-    uint8_t  reserved[3];
-    uint32_t sequence;
-    float    p00;
-    float    dx;
-    float    dy;
-    uint8_t  crc8;
+    uint16_t sync;        /**< Sync header (0xAA55) */
+    uint16_t node_id;     /**< Source node identifier */
+    uint8_t  status;      /**< Node health flag (0x00: nominal, 0xFF: isolated) */
+    uint8_t  reserved[3]; /**< Explicit 32-bit alignment padding */
+    uint32_t sequence;    /**< Monotonic packet sequence counter */
+    float    p00;         /**< Scalar error covariance from Layer 1 */
+    float    dx;          /**< Rerouted X-axis displacement */
+    float    dy;          /**< Rerouted Y-axis displacement */
+    uint8_t  crc8;        /**< J1850 CRC8 integrity checksum */
 } InboundSpinalPacket;
 #pragma pack(pop)
 
+/**
+ * @struct CorticalResonanceField
+ * @brief Double-precision host attractor state and recovered 2x2 covariance matrix.
+ */
 typedef struct {
-    bool   is_spinal_dead;
-    double resonance_energy;
-    double context_weight;
-    double P_mat[2][2];
+    bool   is_spinal_dead;   /**< Upstream spinal isolation lock flag */
+    double resonance_energy; /**< Squared displacement magnitude */
+    double context_weight;   /**< Normalized attractor context gain */
+    double P_mat[2][2];      /**< Reconstructed 2x2 covariance matrix */
 } CorticalResonanceField;
 
+/**
+ * @brief Initializes the cortical resonance field to unitary covariance state.
+ * @param field Pointer to the cortical field instance.
+ */
 static inline void fluxmesh_cortical_init(CorticalResonanceField* const field) {
     field->is_spinal_dead = false;
     field->resonance_energy = 0.0;
@@ -59,9 +77,16 @@ static inline void fluxmesh_cortical_init(CorticalResonanceField* const field) {
     field->P_mat[1][0] = 0.0; field->P_mat[1][1] = 1.0;
 }
 
+/**
+ * @brief Validates an inbound packet via sync/CRC8 and updates the cortical field.
+ * @param field Pointer to the cortical field instance.
+ * @param pkt Pointer to the incoming 25-byte spinal packet.
+ * @return True if packet integrity passed; false if dropped due to sync/CRC mismatch.
+ */
 static inline bool fluxmesh_cortical_ingest_packet(CorticalResonanceField* const field, const InboundSpinalPacket* const pkt) {
     if (!field || !pkt || pkt->sync != SPIN_SYNC_HEADER) return false;
 
+    /* Verify J1850 CRC8 checksum in O(1) per byte */
     uint8_t crc = 0x00;
     const uint8_t* bytes = (const uint8_t*)pkt;
     for (size_t i = 0; i < sizeof(InboundSpinalPacket) - 1; i++) {
@@ -69,6 +94,7 @@ static inline bool fluxmesh_cortical_ingest_packet(CorticalResonanceField* const
     }
     if (crc != pkt->crc8) return false;
 
+    /* Fail-safe lock: zero out resonance energy and covariance on spinal isolation */
     if (pkt->status == 0xFF || pkt->dx == -99.0f || pkt->dy == -99.0f) {
         field->is_spinal_dead = true;
         field->resonance_energy = 0.0;
@@ -77,6 +103,7 @@ static inline bool fluxmesh_cortical_ingest_packet(CorticalResonanceField* const
         return true;
     }
 
+    /* Promote to double precision and reconstruct cross-covariance terms */
     field->is_spinal_dead = false;
     double p00_d = (double)pkt->p00;
     double p01_d = (double)pkt->dx * (double)pkt->dy * 0.01;
@@ -88,21 +115,4 @@ static inline bool fluxmesh_cortical_ingest_packet(CorticalResonanceField* const
     return true;
 }
 
-#endif
-EOF
-
-# 2. 테스트 하네스(fluxmesh_cortical_resonance_engine_test.h) 2차원 인덱스 표기 정합성 보정 후 실행
-cat << 'EOF' > run_cortical_verify.c
-#include <stdio.h>
-#include "fluxmesh_cortical_resonance_engine_test.h"
-
-int main(void) {
-    CorticalTestTelemetry telemetry;
-    fluxmesh_cortical_run_stress_test(&telemetry, 1000);
-    fluxmesh_cortical_print_report(&telemetry);
-    return 0;
-}
-EOF
-
-# 코랩테스트시 fluxmesh_cortical_resonance_engine_test.h 셀을 다시 한 번 %%writefile fluxmesh_cortical_resonance_engine_test.h 로 저장한 후 아래 gcc를 실행
-# gcc -O3 -Wall run_cortical_verify.c -lm -o run_cortical_verify && ./run_cortical_verify
+#endif /* FLUXMESH_CORTICAL_RESONANCE_ENGINE_H */
