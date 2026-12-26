@@ -1,9 +1,7 @@
 %%bash
-# 1. 기존 코어 헤더 3종 다운로드 (각 파일의 순수 C 본문 확보)
-wget -q -O fluxmesh_hybrid_test_core.h "https://githubusercontent.com"
-wget -q -O fluxmesh_cortical_resonance_engine.h "https://githubusercontent.com"
+# Prerequisite: Ensure fluxmesh_hybrid_test_core.h and fluxmesh_cortical_resonance_engine.h exist in the current directory.
 
-# 2. 전 계층 종단간(End-to-End) 통합 데모 소스 생성
+# 1. Generate end-to-end integration pipeline test source
 cat << 'EOF' > fluxmesh_e2e_pipeline_demo.c
 #include <stdio.h>
 #include <math.h>
@@ -38,29 +36,29 @@ int main(void) {
         float sin_t = sinf(0.0628318f * (float)tick);
         float cell_out[TOTAL_CH];
 
-        /* [STAGE 1] Layer 1: 32채널 말초 필터링 & 결함 주입 */
+        /* [STAGE 1] Layer 1: 32-channel peripheral filtering and fault injection */
         for (int i = 0; i < TOTAL_CH; i++) {
             float raw = -0.60f - 0.05f * (float)(i / COLS);
-            /* 1~15틱: 인접 노드 [1][3](idx 11) 단선 폭주 -> 주변 노드 우회 유도 */
+            /* Ticks 1-15: Inject over-range fault at adjacent node [1][3] (idx 11) to trigger neighbor rerouting */
             if (tick <= 15 && i == 11) raw = 2.0e6f;
-            /* 40~45틱: 타겟 노드 [1][2](idx 10) 자체까지 동시 피폭 -> 척수 사멸 송신 */
+            /* Ticks 40-45: Inject simultaneous fault at target node [1][2] (idx 10) to trigger spinal death status */
             if (tick >= 40 && tick <= 45 && i == 10) raw = 2.0e6f;
 
             cell_out[i] = fluxmesh_cell32_process(&cells[i], raw, cos_t, sin_t);
         }
 
-        /* [STAGE 2] Layer 1 -> 2: 타겟 노드 [1][2](idx 10)의 8x4 이웃 구배 및 우회 벡터 산출 */
-        int idx = 10; // [1][2]
+        /* [STAGE 2] Layer 1 -> 2: Compute 8x4 spatial gradients and curl rerouting vector for target node [1][2] (idx 10) */
+        int idx = 10;
         int r = idx / COLS, c = idx % COLS;
         float nbr[DIR_MAX] = {
-            (c < COLS - 1) ? cell_out[idx + 1]    : cell_out[idx], // East ([1][3])
-            (c > 0)        ? cell_out[idx - 1]    : cell_out[idx], // West ([1][1])
-            (r > 0)        ? cell_out[idx - COLS] : cell_out[idx], // North ([0][2])
-            (r < ROWS - 1) ? cell_out[idx + COLS] : cell_out[idx]  // South ([2][2])
+            (c < COLS - 1) ? cell_out[idx + 1]    : cell_out[idx],
+            (c > 0)        ? cell_out[idx - 1]    : cell_out[idx],
+            (r > 0)        ? cell_out[idx - COLS] : cell_out[idx],
+            (r < ROWS - 1) ? cell_out[idx + COLS] : cell_out[idx]
         };
         MeshVector64 vec = fluxmesh_core64_process(&mesh[idx], nbr);
 
-        /* [STAGE 3] Bridge: 24바이트 패킷 조립 및 O(1) J1850 CRC8 날인 */
+        /* [STAGE 3] Bridge: Serialize packet and compute O(1) J1850 CRC8 checksum */
         InboundSpinalPacket pkt = {0};
         pkt.sync = SPIN_SYNC_HEADER;
         pkt.node_id = (uint16_t)idx;
@@ -84,7 +82,7 @@ int main(void) {
         }
         pkt.crc8 = crc;
 
-        /* [STAGE 4] Layer 2: 대뇌 공명장 수신 및 자율 격리 검증 */
+        /* [STAGE 4] Layer 2: Ingest packet into cortical resonance field and verify fail-safe isolation */
         if (fluxmesh_cortical_ingest_packet(&cortex, &pkt)) {
             ok_packets++;
             if (cortex.is_spinal_dead) cortical_locks++;
@@ -105,6 +103,5 @@ int main(void) {
 }
 EOF
 
-# 3. 빌드 및 실행 (-ffast-math 금지)
-gcc -O3 -Wall fluxmesh_e2e_pipeline_demo.c -lm -o fluxmesh_e2e_pipeline_demo
-./fluxmesh_e2e_pipeline_demo
+# 2. Compile and execute (omit -ffast-math to preserve IEEE-754 NaN guards)
+gcc -O3 -Wall fluxmesh_e2e_pipeline_demo.c -lm -o fluxmesh_e2e_pipeline_demo && ./fluxmesh_e2e_pipeline_demo
