@@ -119,7 +119,7 @@ static inline void fluxmesh_spinal_bridge_run_stress_test(BridgeTestTelemetry* c
 
 /**
  * @brief Standard terminal out logger to verify the spino-cortical pipeline integrity metrics.
- * [KR] 후학들이 시뮬레이터 터미널 창에서 검증 스펙 합격 유무를 한눈에 볼 수 있도록 뿌려주는 리포트 출력 함수.
+ * [KR]  검증 스펙 합격 유무를 확인용 리포트 출력 .
  */
 static inline void fluxmesh_spinal_bridge_print_report(const BridgeTestTelemetry* const telemetry) {
     printf("\n==============================================================================\n");
