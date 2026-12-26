@@ -29,12 +29,13 @@ It combines a **2D Spatial Grid Mesh (`FluxMesh`)**—which isolates damaged ele
 └──────────────────────────────────────────────────────────────────────┘
        │  (1 kHz Real-Time Stream)
        ▼
-┌──────────────────────────────────────────────────────────────────────┐
-│ LAYER 2: Cortical Resonance Engine (fluxmesh_cortical_resonance)     │
-│  • Checksum Gate     : Rejects corrupted frames in O(1)              │
-│  • Flow Isolation    : Locks resonance energy to 0.0 on spinal death │
-│  • Matrix Recovery   : High-dimensional cross-term reconstruction    │
-└──────────────────────────────────────────────────────────────────────┘
+┌─────────────────────────────────────────────────────────────────────────┐
+│ LAYER 2: Cortical Resonance Engine (fluxmesh_cortical_resonance_engine) │
+│  • Checksum Gate     : Rejects corrupted frames in O(1)                 │
+│  • Flow Isolation    : Locks resonance energy to 0.0 on spinal death    │
+│  • Matrix Recovery   : High-dimensional cross-term reconstruction       │
+└─────────────────────────────────────────────────────────────────────────┘
+
 ```
 
 ---
@@ -119,8 +120,9 @@ gcc -O3 -Wall fluxmesh_cortical_verify.c -lm -o fluxmesh_cortical_verify && ./fl
 gcc -O3 -Wall fluxmesh_e2e_wcet_bench.c -lm -o fluxmesh_e2e_wcet_bench && ./fluxmesh_e2e_wcet_bench
 ```
 * **Verified Output (32-Ch Full Grid + CRC8 + Cortex):**
-  * `Avg Tick Latency: 632.49 ns / tick` (`Min: 517 ns / tick`, ~19.7 ns per node)
-  * `1 kHz Real-Time Budget Usage: 0.0632 %` (1,000,000 ticks executed in `660.789 ms`)
+  * `Avg Tick Latency: 818.05 ns / tick` (`Min: 535 ns / tick`, ~25.5 ns per node)
+  * `1 kHz Real-Time Budget Usage: 0.0818 %` (1,000,000 ticks executed in `856.480 ms`)
+
 
 ### F. High-Intensity Burst Noise Immunity Benchmark (10,000 Ticks @ 1 kHz)
 ```bash
